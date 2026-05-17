@@ -1,0 +1,499 @@
+{
+  "info": {
+    "name": "Hermes AI API",
+    "description": "Multi-tenant AI Chat Assistant API\n\nBase URL: http://localhost:3000\n\nFeatures:\n- Multi-company isolation (x-company-id header + JWT)\n- AI chat with RAG (context-aware, strict document-only answers)\n- Knowledge base document management (PDF, TXT, MD)\n- Custom system prompt per company\n- CS Intents (pattern-based auto-reply for greetings/faq)\n- LLM provider switch (Ollama / Groq)\n- Prompt injection detection & sanitization\n- Rate limiting per endpoint\n- File type & size validation\n\nAuth: Register → get token + companyId, then use x-company-id + Bearer token",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "companyId",
+      "value": ""
+    },
+    {
+      "key": "sessionId",
+      "value": ""
+    },
+    {
+      "key": "documentId",
+      "value": ""
+    },
+    {
+      "key": "csIntentId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register (new company + user)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.collectionVariables.set('token', jsonData.token);",
+                  "pm.collectionVariables.set('companyId', jsonData.companyId);",
+                  "console.log('Registered:', jsonData.companyName, jsonData.companyId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"Klinik Sehat Keluarga\",\n  \"email\": \"admin@kliniksehat.com\",\n  \"password\": \"test123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.collectionVariables.set('token', jsonData.token);",
+                  "pm.collectionVariables.set('companyId', jsonData.companyId);",
+                  "console.log('Logged in:', jsonData.companyName, jsonData.companyId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@kliniksehat.com\",\n  \"password\": \"test123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Verify token",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-company-id", "value": "{{companyId}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/verify",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "verify"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat",
+      "item": [
+        {
+          "name": "Send message (new session)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.collectionVariables.set('sessionId', jsonData.sessionId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-company-id", "value": "{{companyId}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Halo, selamat malam\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/chat/message",
+              "host": ["{{baseUrl}}"],
+              "path": ["chat", "message"]
+            }
+          }
+        },
+        {
+          "name": "Send message (existing session)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-company-id", "value": "{{companyId}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Jam operasional hari apa saja?\",\n  \"sessionId\": \"{{sessionId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/chat/message",
+              "host": ["{{baseUrl}}"],
+              "path": ["chat", "message"]
+            }
+          }
+        },
+        {
+          "name": "List sessions",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-company-id", "value": "{{companyId}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/chat/sessions",
+              "host": ["{{baseUrl}}"],
+              "path": ["chat", "sessions"]
+            }
+          }
+        },
+        {
+          "name": "Get session messages",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-company-id", "value": "{{companyId}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/chat/sessions/{{sessionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["chat", "sessions", "{{sessionId}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete session",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "x-company-id", "value": "{{companyId}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/chat/sessions/{{sessionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["chat", "sessions", "{{sessionId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Documents (Knowledge Base)",
+      "item": [
+        {
+          "name": "Upload document",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.id) {",
+                  "  pm.collectionVariables.set('documentId', jsonData.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-company-id", "value": "{{companyId}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/documents/upload",
+              "host": ["{{baseUrl}}"],
+              "path": ["documents", "upload"]
+            }
+          }
+        },
+        {
+          "name": "List documents",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-company-id", "value": "{{companyId}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents",
+              "host": ["{{baseUrl}}"],
+              "path": ["documents"]
+            }
+          }
+        },
+        {
+          "name": "Get document detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-company-id", "value": "{{companyId}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{documentId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["documents", "{{documentId}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete document",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "x-company-id", "value": "{{companyId}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{documentId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["documents", "{{documentId}}"]
+            }
+          }
+        },
+        {
+          "name": "Reindex all pending documents",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-company-id", "value": "{{companyId}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/reindex",
+              "host": ["{{baseUrl}}"],
+              "path": ["documents", "reindex"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Company (Settings)",
+      "item": [
+        {
+          "name": "Get all settings",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-company-id", "value": "{{companyId}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/company/settings",
+              "host": ["{{baseUrl}}"],
+              "path": ["company", "settings"]
+            }
+          }
+        },
+        {
+          "name": "Get system prompt",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-company-id", "value": "{{companyId}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/company/system-prompt",
+              "host": ["{{baseUrl}}"],
+              "path": ["company", "system-prompt"]
+            }
+          }
+        },
+        {
+          "name": "Update system prompt",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-company-id", "value": "{{companyId}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"systemPrompt\": \"Anda adalah asisten klinik yang membantu pasien. Jawablah dengan ramah dan informatif berdasarkan dokumen yang tersedia.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/company/system-prompt",
+              "host": ["{{baseUrl}}"],
+              "path": ["company", "system-prompt"]
+            }
+          }
+        },
+        {
+          "name": "Get LLM config",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-company-id", "value": "{{companyId}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/company/llm-config",
+              "host": ["{{baseUrl}}"],
+              "path": ["company", "llm-config"]
+            }
+          }
+        },
+        {
+          "name": "Update LLM config",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-company-id", "value": "{{companyId}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"llmProvider\": \"ollama\",\n  \"llmModel\": \"tinyllama\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/company/llm-config",
+              "host": ["{{baseUrl}}"],
+              "path": ["company", "llm-config"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "CS Intents",
+      "item": [
+        {
+          "name": "List all intents",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-company-id", "value": "{{companyId}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/cs-intents",
+              "host": ["{{baseUrl}}"],
+              "path": ["cs-intents"]
+            }
+          }
+        },
+        {
+          "name": "Create intent (greeting)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.id) {",
+                  "  pm.collectionVariables.set('csIntentId', jsonData.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-company-id", "value": "{{companyId}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"intent\": \"greeting\",\n  \"priority\": 0,\n  \"patterns\": [\"hallo\", \"halo\", \"pagi\", \"siang\", \"sore\", \"malam\", \"assalamualaikum\", \"min\"],\n  \"response\": \"Halo! Ada yang bisa saya bantu?\",\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/cs-intents",
+              "host": ["{{baseUrl}}"],
+              "path": ["cs-intents"]
+            }
+          }
+        },
+        {
+          "name": "Update intent",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-company-id", "value": "{{companyId}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patterns\": [\"hallo\", \"halo\", \"pagi\", \"siang\", \"sore\", \"malam\", \"assalamualaikum\", \"min\", \"hey\"],\n  \"response\": \"Halo! Ada yang bisa saya bantu hari ini?\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/cs-intents/{{csIntentId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["cs-intents", "{{csIntentId}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete intent",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "x-company-id", "value": "{{companyId}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/cs-intents/{{csIntentId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["cs-intents", "{{csIntentId}}"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

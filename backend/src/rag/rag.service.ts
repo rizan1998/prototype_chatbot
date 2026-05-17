@@ -41,7 +41,7 @@ export class RagService {
     }
   }
 
-  async addDocument(id: string, text: string, metadata?: Record<string, unknown>) {
+  async addDocument(companyId: string, id: string, text: string, metadata?: Record<string, unknown>) {
     const chunks = this.chunkText(text, 500);
     if (!this.chromaReady) {
       this.logger.log(`Document ${id} saved to DB (Chroma not available)`);
@@ -49,18 +49,14 @@ export class RagService {
     }
 
     try {
-      const embeddings: number[][] = [];
-      for (const chunk of chunks) {
-        const emb = await this.llm.generateEmbedding(chunk);
-        embeddings.push(emb);
-      }
+      const embeddings = await Promise.all(chunks.map(c => this.llm.generateEmbedding(c)));
       await fetch(`${this.chromaUrl}/api/v1/collections/${this.collectionName}/add`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ids: chunks.map((_, i) => `${id}_chunk_${i}`),
           embeddings,
-          metadatas: chunks.map(() => ({ documentId: id, ...metadata })),
+          metadatas: chunks.map(() => ({ companyId, documentId: id, ...metadata })),
           documents: chunks,
         }),
       });
@@ -70,21 +66,31 @@ export class RagService {
     }
   }
 
-  async queryContext(query: string, topK = 3): Promise<string> {
+  async queryContext(companyId: string, query: string, topK = 3): Promise<string> {
+    let result: string | null = null;
+
     if (this.chromaReady) {
-      const result = await this.queryChroma(query, topK);
-      if (result) return result;
+      result = await this.queryChroma(companyId, query, topK);
     }
-    return this.queryDatabase(query, topK);
+
+    if (!result) {
+      result = await this.queryDatabase(companyId, query, topK);
+    }
+
+    return result ?? '';
   }
 
-  private async queryChroma(query: string, topK: number): Promise<string | null> {
+  private async queryChroma(companyId: string, query: string, topK: number): Promise<string | null> {
     try {
       const embedding = await this.llm.generateEmbedding(query);
       const res = await fetch(`${this.chromaUrl}/api/v1/collections/${this.collectionName}/query`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query_embeddings: [embedding], n_results: topK }),
+        body: JSON.stringify({
+          query_embeddings: [embedding],
+          n_results: topK,
+          where: { companyId },
+        }),
       });
       if (!res.ok) {
         const errText = await res.text();
@@ -104,18 +110,22 @@ export class RagService {
     }
   }
 
-  private async queryDatabase(query: string, topK: number): Promise<string> {
+  private async queryDatabase(companyId: string, query: string, topK: number): Promise<string> {
     try {
-      const keywords = query.toLowerCase().split(/\s+/).filter(w => w.length > 3);
-      const docs = await this.prisma.document.findMany({ where: { indexed: true } });
+      const clean = query.toLowerCase().replace(/[^a-z0-9\s]/g, '');
+      const keywords = clean.split(/\s+/).filter(w => w.length > 3);
+      const docs = await this.prisma.document.findMany({
+        where: { companyId, indexed: true },
+      });
       if (docs.length === 0) return '';
 
+      const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const scored: { text: string; score: number }[] = [];
       for (const doc of docs) {
         const content = doc.content.toLowerCase();
         let score = 0;
         for (const kw of keywords) {
-          const regex = new RegExp(kw, 'gi');
+          const regex = new RegExp(escapeRegex(kw), 'gi');
           const matches = content.match(regex);
           if (matches) score += matches.length;
         }
@@ -124,7 +134,7 @@ export class RagService {
           for (const chunk of chunks) {
             let chunkScore = 0;
             for (const kw of keywords) {
-              const regex = new RegExp(kw, 'gi');
+              const regex = new RegExp(escapeRegex(kw), 'gi');
               const matches = chunk.toLowerCase().match(regex);
               if (matches) chunkScore += matches.length;
             }
@@ -146,13 +156,13 @@ export class RagService {
     }
   }
 
-  async deleteDocument(id: string) {
+  async deleteDocument(companyId: string, id: string) {
     if (this.chromaReady) {
       try {
         await fetch(`${this.chromaUrl}/api/v1/collections/${this.collectionName}/delete`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ where: { documentId: id } }),
+          body: JSON.stringify({ where: { companyId, documentId: id } }),
         });
       } catch (err) {
         this.logger.warn(`Chroma delete failed: ${(err as Error).message}`);

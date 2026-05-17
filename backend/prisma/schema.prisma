@@ -8,31 +8,82 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model Company {
+  id           String   @id @default(uuid())
+  name         String
+  systemPrompt String   @default("Anda adalah asisten yang membantu. Jawablah pertanyaan berdasarkan informasi yang tersedia.")
+  llmProvider  String   @default("ollama")
+  llmModel     String   @default("tinyllama")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  users     User[]
+  sessions  ChatSession[]
+  documents Document[]
+  csIntents  CsIntent[]
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([companyId])
+}
+
 model ChatSession {
   id        String   @id @default(uuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id])
   title     String   @default("New Chat")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   messages  ChatMessage[]
+
+  @@index([companyId, updatedAt])
 }
 
 model ChatMessage {
   id        String   @id @default(uuid())
+  companyId String
   sessionId String
   session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   role      String   // "user" | "assistant" | "system"
   content   String
   createdAt DateTime @default(now())
 
-  @@index([sessionId, createdAt])
+  @@index([companyId, sessionId, createdAt])
 }
 
 model Document {
   id        String   @id @default(uuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id])
   filename  String
   mimeType  String
   content   String
   indexed   Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([companyId])
+}
+
+model CsIntent {
+  id        String   @id @default(uuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  intent    String
+  priority  Int      @default(0)
+  patterns  String[]
+  response  String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([companyId, intent])
 }

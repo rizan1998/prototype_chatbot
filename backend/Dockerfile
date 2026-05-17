@@ -20,4 +20,4 @@ COPY --from=builder /app/prisma ./prisma
 COPY package*.json ./
 
 EXPOSE 3000
-CMD npx prisma db push --accept-data-loss && node dist/main
+CMD npx prisma db push --accept-data-loss && node dist/src/main

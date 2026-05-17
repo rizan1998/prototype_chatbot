@@ -287,6 +287,136 @@ body {
   border-top: 1px solid #334155;
   color: #64748b;
   font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-logout {
+  background: transparent;
+  border: 1px solid #475569;
+  color: #94a3b8;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  transition: all 0.2s;
+}
+
+.btn-logout:hover {
+  border-color: #ef4444;
+  color: #ef4444;
+}
+
+.company-badge {
+  color: #6ee7b7;
+  font-size: 11px;
+  display: block;
+  margin-bottom: 12px;
+}
+
+.sidebar-top {
+  margin-bottom: 8px;
+}
+
+.company-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 12px;
+}
+
+.company-badge {
+  color: #6ee7b7;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.company-id-badge {
+  color: #64748b;
+  font-size: 10px;
+  font-family: monospace;
+}
+
+.login-form {
+  background: #1e293b;
+  padding: 40px 32px 32px;
+  border-radius: 12px;
+  width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.login-header {
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.login-header h1 {
+  font-size: 28px;
+  margin-bottom: 4px;
+}
+
+.login-subtitle {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.login-field label {
+  font-size: 13px;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.login-field input {
+  padding: 12px 16px;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.login-field input:focus {
+  border-color: #3b82f6;
+}
+
+.login-btn {
+  margin-top: 8px;
+  width: 100%;
+  padding: 14px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.login-error {
+  padding: 12px 16px;
+  background: #450a0a;
+  color: #fca5a5;
+  border: 1px solid #7f1d1d;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.login-toggle {
+  text-align: center;
+  color: #3b82f6;
+  font-size: 13px;
+  cursor: pointer;
+  margin-top: 4px;
+}
+
+.login-toggle:hover {
+  text-decoration: underline;
 }
 
 .kb-upload-btn {
@@ -462,4 +592,127 @@ body {
   text-align: center;
   color: #64748b;
   font-size: 14px;
+}
+
+/* Settings */
+.settings-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-content {
+  flex: 1;
+  padding: 24px;
+  overflow-y: auto;
+}
+
+.settings-section {
+  max-width: 700px;
+}
+
+.settings-section h3 {
+  font-size: 18px;
+  margin-bottom: 8px;
+  color: #f1f5f9;
+}
+
+.settings-desc {
+  color: #64748b;
+  font-size: 14px;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+.settings-textarea {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  resize: vertical;
+  transition: border-color 0.2s;
+}
+
+.settings-textarea:focus {
+  border-color: #3b82f6;
+}
+
+.settings-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.settings-msg {
+  font-size: 13px;
+}
+
+.settings-msg.success {
+  color: #6ee7b7;
+}
+
+.settings-msg.error {
+  color: #fca5a5;
+}
+
+.settings-divider {
+  height: 1px;
+  background: #334155;
+  margin: 32px 0;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.settings-field label {
+  font-size: 13px;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.settings-select {
+  padding: 10px 14px;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 14px;
+  outline: none;
+  max-width: 300px;
+  cursor: pointer;
+}
+
+.settings-select:focus {
+  border-color: #3b82f6;
+}
+
+.settings-textinput {
+  padding: 10px 14px;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 14px;
+  outline: none;
+  max-width: 300px;
+  transition: border-color 0.2s;
+}
+
+.settings-textinput:focus {
+  border-color: #3b82f6;
+}
+
+.settings-hint {
+  font-size: 12px;
+  color: #64748b;
 }
